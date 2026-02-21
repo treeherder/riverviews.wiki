@@ -46,7 +46,7 @@ FloPro monitors **8 USGS gauge stations** across the Illinois River system, prov
 **Staleness Threshold:** 20 minutes
 
 **Why Critical:**
-- Closest official gauge to downtown Peoria
+- Closest official gauge to downtown Peoria and most representative of nearby upstream conditions
 - Used for NWS flood forecasts
 - Determines flood stage exceedance
 - Property damage correlation
