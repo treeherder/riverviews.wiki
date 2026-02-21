@@ -2,19 +2,23 @@
 
 ## Overview
 
-When live USGS data is unavailable (station outages, API changes, equipment issues), use **Development Mode** to work with the 430,000+ historical readings already in the database.
+**Development Mode** is a contingency feature that allows the FloPro system to continue operating using the 430,000+ historical readings in the database when live data sources are temporarily unavailable.
 
-## Current Situation (Feb 2026)
+## Current Status (Feb 2026)
 
-As of February 2026, USGS stations are returning empty responses:
-```
-WARN USGS [05557000]: No timeSeries entries in response
-WARN USGS [05568580]: No data available for site
-```
+✅ **All data sources are currently operational:**
+- **USGS IV Service**: ✅ Real-time data flowing (15-min intervals)
+- **USGS DV Service**: ✅ Historical daily values available
+- **USGS Peak Service**: ✅ 84 years of flood history accessible
+- **USACE CWMS**: ✅ LaGrange, Peoria, Brandon Road data available
+- **IEM ASOS**: ✅ Weather station data streaming
 
-**Possible causes:**
-- Station equipment maintenance/failures
-- USGS API endpoint changes
+## When to Use Development Mode
+
+Use dev mode when live data sources become unavailable due to:
+- Station equipment maintenance or failures
+- USGS/USACE API endpoint changes or outages
+- Network connectivity issues
 - Station decommissioning
 
 ## Available Historical Data
