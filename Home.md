@@ -1,140 +1,75 @@
-# FloPro: Peoria Flood Monitoring Service
+# Riverviews: Illinois River Flood Monitoring
 
-FloPro is a real-time flood monitoring and early warning system for the Peoria, IL region on the Illinois River. The service uses a zone-based hydrological model to track flood conditions across the Illinois River basin, providing early warnings with lead times ranging from hours to days based on upstream monitoring.
+Real-time flood monitoring and early warning for the Peoria, IL region. Uses a 7-zone hydrological model spanning the Illinois River basin from the Mississippi River confluence to the Chicago waterway system, with lead times from 0–120 hours.
 
 ## System Overview
 
 ```
-┌─────────────────┐
-│   USGS NWIS     │  Data Source: Federal gauge network
-│   API Endpoints │  (Instantaneous Values + Daily Values)
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│  Data Ingestion │  Rust client with resilience
-│   & Parsing     │  (src/ingest/usgs.rs)
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│   PostgreSQL    │  Multi-schema warehouse
-│    Database     │  (87 years historical + real-time)
-└────────┬────────┘
-         │
-         ├──────────────────┬────────────────┐
-         ▼                  ▼                ▼
-┌──────────────┐  ┌──────────────┐  ┌──────────────┐
-│  Staleness   │  │    Flood     │  │  Dashboard   │
-│  Monitoring  │  │   Alerting   │  │  & Reports   │
-└──────────────┘  └──────────────┘  └──────────────┘
+┌───────────────┐  ┌───────────────┐  ┌───────────────┐
+│  USGS NWIS    │  │  USACE CWMS   │  │   IEM/ASOS    │
+│  Stream gauges│  │  Locks & dams │  │  Weather stns │
+│  (IV + DV)    │  │  Pool/tailwtr │  │  Precip/temp  │
+└───────┬───────┘  └───────┬───────┘  └───────┬───────┘
+        └──────────────────┼──────────────────┘
+                           │  15-minute polling
+                           ▼
+                 ┌─────────────────┐
+                 │   flomon_service │  Rust daemon
+                 │   Data ingest    │  src/ingest/{usgs,cwms,iem}.rs
+                 │   & validation   │
+                 └────────┬────────┘
+                          │
+                          ▼
+                 ┌─────────────────┐
+                 │   PostgreSQL     │  Multi-schema warehouse
+                 │   flopro_db      │  usgs_raw, usace, noaa, monitoring
+                 └────────┬────────┘
+                          │
+              ┌───────────┼───────────┐
+              ▼           ▼           ▼
+     ┌──────────────┐  ┌──────┐  ┌──────────────┐
+     │  Staleness   │  │ Zone │  │   HTTP API   │
+     │  monitoring  │  │ alert│  │   port 8080  │
+     └──────────────┘  └──────┘  └──────────────┘
+                                        │
+                                        ▼
+                               ┌─────────────────┐
+                               │  floml / ncurses │  Python analysis
+                               │  dashboard       │  & visualisation
+                               └─────────────────┘
 ```
 
-## Architecture
+## Zone Model
 
-FloPro uses a **zone-based hydrological model** that organizes sensors into 7 geographic zones ranging from the Mississippi River backwater source through the Illinois River basin to the Chicago area. Each zone has defined lead times (0-120 hours) for flood prediction.
+| Zone | Name | Lead Time | Role |
+|------|------|-----------|------|
+| 0 | Mississippi River | 12h–5d | Backwater source detection |
+| 1 | Lower Illinois | 6–24h | Backwater interface (LaGrange L&D) |
+| 2 | Upper Peoria Lake | 0–6h | **Primary property zone** |
+| 3 | Local Tributaries | 6–18h | Mackinaw/Spoon tributary response |
+| 4 | Mid Illinois | 18–48h | Upstream flood propagation |
+| 5 | Upper Illinois | 36–72h | Dresden/Kankakee confluence |
+| 6 | Chicago CAWS | 3–5d | Lake Michigan drainage source |
 
-See [ZONE_ENDPOINT_MIGRATION.md](ZONE_ENDPOINT_MIGRATION.md) for details on the zone-based architecture and how it improves upon traditional site-by-site monitoring.
+Flood types: **top-down** (zones 4–6), **bottom-up** (zone 0 backwater), **local tributary** (zone 3), **compound** (multiple zones simultaneous).
 
 ## Documentation
 
-### Core Technical Documentation
-- [Technology Stack](Technology-Stack.md) - Why Rust, PostgreSQL, and architecture choices
-- [Data Sources](Data-Sources.md) - USGS gauge network and data APIs
-- [Database Architecture](Database-Architecture.md) - PostgreSQL schema and design
-- [Staleness Tracking](Staleness-Tracking.md) - Data freshness monitoring
+| Page | Topic |
+|------|-------|
+| [Data-Sources.md](Data-Sources.md) | USGS NWIS, USACE CWMS, IEM/ASOS — APIs, parameters, operational status |
+| [Zone-Based-API.md](Zone-Based-API.md) | HTTP endpoint schemas and response fields |
+| [Illinois-River-Implementation.md](Illinois-River-Implementation.md) | Configured stations, thresholds, zone sensors |
+| [Database-Architecture.md](Database-Architecture.md) | PostgreSQL schema design |
+| [Staleness-Tracking.md](Staleness-Tracking.md) | Data freshness monitoring |
+| [Peak-Flow-Analysis.md](Peak-Flow-Analysis.md) | Historical flood event characterization |
 
-### Project Status
-- [PROJECT_STATUS.md](PROJECT_STATUS.md) - Current implementation status
-- [ARCHITECTURE_COMPARISON.md](ARCHITECTURE_COMPARISON.md) - Before/after zone refactoring
-- [DOCUMENTATION_AUDIT.md](DOCUMENTATION_AUDIT.md) - Documentation cleanup record
+For daemon implementation docs see [flomon_service/docs/](../flomon_service/docs/).
 
-### Database Setup
-See [../flomon_service/docs/DATABASE_SETUP.md](../flomon_service/docs/DATABASE_SETUP.md) for complete setup instructions.
+## Current Status (April 2026)
 
-## Current Implementation (February 21, 2026)
-
-**Core Features:**
-- Zone-based hydrological monitoring (7 zones from Mississippi to Chicago)
-- USGS data ingestion (real-time + 87 years historical)
-- USACE CWMS integration (Mississippi River backwater detection)
-- ASOS weather station integration (precipitation monitoring)
-- PostgreSQL database with multi-schema design
-- HTTP API with zone-based endpoints
-- Flood event classification (top-down, bottom-up, local tributary, compound)
-
-**Analysis Infrastructure:**
-- Python-based zone snapshot generation for regression analysis
-- Historical flood event characterization (2013, 2019, 2015, 1982, 1993)
-- Backwater flood detection and severity classification
-
-## Technical Highlights
-
-**Zone-Based Forecasting:**
-- 7 hydrological zones with lead times from 0-120 hours
-- Automatic flood type classification (backwater vs. upstream vs. compound)
-- Multi-zone correlation for comprehensive basin-wide risk assessment
-
-**Data Integration:**
-- USGS NWIS (real-time + historical gauge data)
-- USACE CWMS (Mississippi River backwater monitoring)
-- ASOS weather stations (precipitation tracking)
-
-**System Design:**
-- Rust backend for performance and safety
-- PostgreSQL multi-schema architecture (usgs_raw, nws, usace, noaa)
-- Hybrid staleness tracking (database + in-memory cache)
-- Graceful degradation when sensors fail
-- Python integration for complex analysis and regression testing
-
-## Repository Structure
-
-```
-flomon_service/
-├── src/
-│   ├── bin/
-│   │   ├── historical_ingest.rs      # USGS historical backfill
-│   │   ├── ingest_cwms_historical.rs # CWMS historical backfill
-│   │   ├── ingest_peak_flows.rs      # Peak flow data ingestion
-│   │   ├── analyze_flood_events.rs   # Event analysis (moved to Python)
-│   │   └── detect_backwater.rs       # Backwater detection
-│   ├── ingest/
-│   │   ├── usgs.rs                   # USGS API client
-│   │   ├── cwms.rs                   # CWMS API client
-│   │   └── peak_flow.rs              # Peak flow parser
-│   ├── alert/
-│   │   ├── thresholds.rs             # Flood threshold detection
-│   │   └── stalenesses.rs            # Data staleness checking
-│   ├── analysis/
-│   │   └── groupings.rs              # Zone-based analysis
-│   ├── stations.rs                   # Station/zone registry
-│   └── main.rs                       # HTTP API server
-├── scripts/
-│   └── generate_flood_zone_snapshots.py  # Regression analysis
-├── sql/
-│   ├── 001_initial_schema.sql        # USGS schema
-│   ├── 002_monitoring_metadata.sql   # Staleness tracking
-│   ├── 003_flood_metadata.sql        # NWS thresholds
-│   ├── 004_usace_cwms.sql            # CWMS integration
-│   └── 005_flood_analysis.sql        # Analysis tables
-└── docs/                             # Technical documentation
-```
-
-## Setup
-
-1. **Database:** Follow [DATABASE_SETUP.md](../flomon_service/docs/DATABASE_SETUP.md)
-2. **Historical Data:** `cargo run --bin historical_ingest`
-3. **CWMS Data:** `cargo run --bin ingest_cwms_historical`
-4. **Peak Flows:** `cargo run --bin ingest_peak_flows`
-5. **Run Service:** `cargo run --release -- --endpoint 8080`
-
-## Data Sources & References
-
-- [USGS NWIS](https://waterservices.usgs.gov/) - National Water Information System
-- [USACE CWMS Data API](https://cwms-data.usace.army.mil/cwms-data/) - Corps Water Management System
-- [NWS AHPS](https://water.weather.gov/ahps/) - Advanced Hydrologic Prediction Service
-- [IEM ASOS](https://mesonet.agron.iastate.edu) - Iowa Environmental Mesonet weather data
-
----
-
-**Last Updated:** February 21, 2026
+- USGS ingest: 5/8 stations operational (3 offline — USGS equipment issues)
+- ASOS ingest: 6/6 stations operational
+- CWMS ingest: 1/10 locations with partial data (MVR district not in public API)
+- Docker stack deployed on GCE with CI/CD (GitHub Actions, self-hosted runner)
+- 78 unit tests, 41 integration tests passing

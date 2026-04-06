@@ -1,6 +1,6 @@
 # Database Architecture
 
-FloPro uses PostgreSQL as its primary data store with a multi-schema design optimized for both historical analysis and real-time monitoring.
+Riverviews uses PostgreSQL as its primary data store with a multi-schema design optimized for both historical analysis and real-time monitoring.
 
 ## Why PostgreSQL?
 
@@ -37,7 +37,7 @@ FloPro uses PostgreSQL as its primary data store with a multi-schema design opti
 
 ### Multi-Schema Design
 
-FloPro uses **separate schemas** for different data sources and processing stages:
+Riverviews uses **separate schemas** for different data sources and processing stages:
 
 ```sql
 CREATE SCHEMA usgs_raw;    -- Raw USGS NWIS data

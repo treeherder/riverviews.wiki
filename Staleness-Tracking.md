@@ -1,6 +1,6 @@
 # Staleness Tracking
 
-FloPro implements a **hybrid database + in-memory architecture** to ensure data freshness without constant database queries.
+Riverviews implements a **hybrid database + in-memory architecture** to ensure data freshness without constant database queries.
 
 ## The Staleness Problem
 
@@ -558,8 +558,3 @@ WITHOUT CACHE (direct DB):
 
 ---
 
-**Related Pages:**
-- [[Database Architecture]] - monitoring_state table schema
-- [[Data Sources]] - USGS update frequency
-- [[Technology Stack]] - Why hybrid approach
-- [[Real-Time Monitoring]] - Integration in main service loop

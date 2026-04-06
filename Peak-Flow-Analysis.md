@@ -509,18 +509,6 @@ With **~800 years** of historical flood events:
 - **Model validation:** Use 1993, 2013, 2019 floods as test set
 - **Lead time analysis:** Correlate upstream station crests with downstream timing
 
-## Files Created/Modified
-
-### New Files
-- `src/ingest/peak_flow.rs` (400+ lines) - RDB parser and flood event detector
-- `examples/parse_peak_flow.rs` (170+ lines) - CLI demonstration tool
-- `tests/data/peak_05567500_peoria.rdb` (90+ lines) - Real Peoria Pool test data
-- `PEAK_FLOW_SUMMARY.md` (this file) - Retrieval summary and analysis
-
-### Modified Files
-- `src/ingest/mod.rs` - Added `pub mod peak_flow;`
-- `stations.toml` - Added note that Mackinaw River (05568580) has no peak flow data
-
 ## Key Findings
 
 ### 1. April 2013 Flood Was Extreme
@@ -542,12 +530,6 @@ With **~800 years** of historical flood events:
 - **Code 2:** Estimated value (missing instrumentation)
 - **Code 1:** Backwater effects (ice jams, debris)
 
-### 4. 800+ Years of Training Data Available
-For machine learning flood prediction models:
-- 7 stations × 80-110 years = ~700-800 station-years
-- Captures major floods: 1916, 1924, 1993, 2008, 2013, 2019
-- Includes dry years (1956: 6.30 ft Henry, well below flood stage)
-- Provides both regulated (pools) and natural flow (tributaries) conditions
 
 ---
 
